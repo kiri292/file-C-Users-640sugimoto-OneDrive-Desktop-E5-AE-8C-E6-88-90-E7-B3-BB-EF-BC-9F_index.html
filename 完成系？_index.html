@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AIキャラ化ラボ｜オフィストリップ簡易デモ</title>
+  <style>
+    :root{
+      --ink:#24304a;
+      --sub:#677085;
+      --paper:#fff9ef;
+      --white:#ffffff;
+      --blue:#5086ff;
+      --purple:#a65cff;
+      --orange:#ffad3d;
+      --pink:#ff6f91;
+      --green:#35d39d;
+      --line:rgba(23,32,51,.12);
+      --shadow:0 24px 70px rgba(31,42,68,.18);
+      --soft-shadow:0 14px 34px rgba(31,42,68,.11);
+      --radius:30px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      min-height:100vh;
+      font-family:ui-rounded,"Hiragino Maru Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+      color:var(--ink);
+      background:
+        radial-gradient(circle at 12% 15%, rgba(255,178,63,.35), transparent 30%),
+        radial-gradient(circle at 90% 12%, rgba(132,87,255,.28), transparent 32%),
+        radial-gradient(circle at 82% 88%, rgba(53,211,157,.25), transparent 34%),
+        linear-gradient(135deg,#eaf9ff 0%,#fff4cf 32%,#ffeafa 66%,#eafff2 100%);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:22px;
+      overflow-x:hidden;
+    }
+    body:before{
+      content:"";
+      position:fixed;inset:0;
+      background-image:
+        linear-gradient(rgba(255,255,255,.32) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.32) 1px, transparent 1px);
+      background-size:42px 42px;
+      pointer-events:none;
+      mask-image:linear-gradient(to bottom, rgba(0,0,0,.7), transparent 84%);
+    }
+    .wrap{
+      width:min(1080px,100%);
+      min-height:720px;
+      border-radius:42px;
+      background:rgba(255,255,255,.78);
+      border:1px solid rgba(255,255,255,.75);
+      box-shadow:var(--shadow);
+      overflow:hidden;
+      position:relative;
+      backdrop-filter:blur(14px);
+    }
+    .wrap:before{
+      content:"";position:absolute;inset:0;pointer-events:none;
+      background:linear-gradient(135deg, rgba(255,255,255,.56), transparent 45%);
+    }
+    .navtop{
+      position:relative;z-index:2;
+      display:flex;align-items:center;justify-content:space-between;gap:16px;
+      padding:18px 26px;
+      border-bottom:1px solid rgba(23,32,51,.08);
+      background:rgba(255,255,255,.52);
+    }
+    .logo{display:flex;align-items:center;gap:12px;font-weight:950;letter-spacing:.02em;font-size:18px;}
+    .logo-mark{
+      width:46px;height:46px;border-radius:16px;
+      background:linear-gradient(135deg,var(--blue),var(--purple));
+      color:#fff;display:grid;place-items:center;font-weight:950;
+      box-shadow:0 12px 26px rgba(52,120,255,.28);
+    }
+    .badge{font-size:13px;font-weight:800;color:#495469;background:#fff;border:1px solid var(--line);border-radius:999px;padding:9px 14px;}
+    .screen{display:none;position:relative;z-index:2;padding:42px 54px 52px;animation:pop .26s ease both;}
+    .screen.active{display:block}
+    @keyframes pop{from{opacity:0;transform:translateY(10px) scale(.995)}to{opacity:1;transform:none}}
+    h1{font-size:64px;line-height:1.04;letter-spacing:-.055em;margin:0 0 18px;font-weight:1000;}
+    h2{font-size:40px;line-height:1.18;letter-spacing:-.035em;margin:0 0 16px;font-weight:980;}
+    p{font-size:18px;line-height:1.75;margin:0 0 14px;}
+    .lead{font-size:22px;line-height:1.65;font-weight:800;color:#333d50;}
+    .muted{font-size:14px;color:var(--sub);line-height:1.7;}
+    .hero{display:grid;grid-template-columns:1.12fr .88fr;gap:34px;align-items:center;min-height:570px;}
+    .hero-copy{max-width:630px}
+    .headline-grad{background:linear-gradient(90deg,var(--blue),var(--purple),#ff8a3d);-webkit-background-clip:text;color:transparent;}
+    .stepchips{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 0;}
+    .chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:9px 13px;font-size:14px;font-weight:850;color:#334155;box-shadow:0 8px 18px rgba(31,42,68,.06);}
+    button{
+      font-family:inherit;border:0;cursor:pointer;border-radius:999px;padding:15px 24px;font-weight:950;font-size:17px;
+      transition:transform .16s ease, box-shadow .16s ease, opacity .16s ease;
+    }
+    button:hover{transform:translateY(-2px)}
+    .primary{color:#fff;background:linear-gradient(135deg,var(--blue),var(--purple));box-shadow:0 14px 30px rgba(52,120,255,.28);}
+    .secondary{background:#fff;color:#283246;border:1px solid var(--line);box-shadow:0 8px 18px rgba(31,42,68,.07);}
+    .ghost{background:rgba(255,255,255,.55);color:#283246;border:1px dashed rgba(23,32,51,.18);}
+    .btnrow{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px;}
+
+    .lab-card{
+      position:relative;background:rgba(255,255,255,.84);border:1px solid rgba(23,32,51,.1);border-radius:38px;padding:28px;
+      box-shadow:var(--soft-shadow);overflow:hidden;text-align:center;
+    }
+    .lab-card:before{content:"";position:absolute;inset:-80px -80px auto auto;width:190px;height:190px;background:rgba(255,178,63,.25);border-radius:50%;}
+    .monster-stage{height:300px;display:grid;place-items:center;position:relative;}
+    .monster{
+      --c1:#7d5cff;--c2:#ffb23f;
+      width:230px;height:230px;position:relative;border-radius:46% 54% 52% 48% / 46% 44% 56% 54%;
+      background:
+        radial-gradient(circle at 35% 25%, rgba(255,255,255,.55), transparent 18%),
+        linear-gradient(145deg,var(--c1),var(--c2));
+      box-shadow:inset 0 -18px 0 rgba(0,0,0,.08),0 24px 38px rgba(31,42,68,.18);
+      display:grid;place-items:center;font-size:78px;
+      animation:bob 2.4s ease-in-out infinite;
+    }
+    @keyframes bob{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-10px) rotate(1deg)}}
+    .monster:before,.monster:after{content:"";position:absolute;top:78px;width:22px;height:22px;border-radius:50%;background:#151f31;box-shadow:0 0 0 8px rgba(255,255,255,.77)}
+    .monster:before{left:62px}.monster:after{right:62px}
+    .mouth{position:absolute;bottom:70px;left:50%;transform:translateX(-50%);width:72px;height:34px;border-radius:0 0 50px 50px;background:#fff;box-shadow:inset 0 -11px 0 #ffb4c6;}
+    .horn{position:absolute;top:-24px;width:38px;height:54px;background:#fff2c2;clip-path:polygon(50% 0,100% 100%,0 100%);filter:drop-shadow(0 5px 6px rgba(0,0,0,.1));}
+    .horn.l{left:52px;transform:rotate(-15deg)}.horn.r{right:52px;transform:rotate(15deg)}
+    .spark{position:absolute;width:16px;height:16px;background:#fff;border-radius:50%;box-shadow:0 0 0 7px rgba(255,255,255,.3)}
+    .spark.s1{left:24px;top:36px}.spark.s2{right:30px;bottom:44px;width:11px;height:11px}.spark.s3{left:46px;bottom:52px;width:9px;height:9px}
+    .card-title{font-size:29px;font-weight:1000;line-height:1.25;margin:0 0 8px;letter-spacing:-.02em;}
+    .label{font-size:13px;letter-spacing:.08em;font-weight:950;color:var(--blue);text-transform:uppercase;margin-bottom:8px;}
+    .progress{height:12px;background:rgba(52,120,255,.12);border-radius:999px;overflow:hidden;margin:0 0 26px;}
+    .progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--orange));border-radius:999px;transition:width .25s ease;}
+    .qhead{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:24px;}
+    .choices{display:grid;grid-template-columns:1fr;gap:14px;}
+    .choice{
+      background:#fff;border:2px solid transparent;border-radius:24px;padding:17px 18px;display:flex;align-items:center;gap:14px;cursor:pointer;
+      box-shadow:0 12px 24px rgba(31,42,68,.07);transition:.16s ease;
+    }
+    .choice:hover{transform:translateY(-2px);border-color:rgba(52,120,255,.26)}
+    .choice.selected{border-color:var(--blue);background:linear-gradient(90deg,#f6f9ff,#fff);box-shadow:0 16px 30px rgba(52,120,255,.14)}
+    .mark{width:38px;height:38px;border-radius:14px;background:#eef4ff;color:var(--blue);font-weight:1000;display:grid;place-items:center;flex:0 0 auto;}
+    .choice strong{font-size:18px;display:block;margin-bottom:3px}.choice small{font-size:14px;color:var(--sub);font-weight:650;}
+    .nav{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-top:30px;}
+    .input-panel{background:#fff;border:1px solid rgba(23,32,51,.1);box-shadow:var(--soft-shadow);border-radius:30px;padding:29px;}
+    input[type="text"]{width:100%;border:2px solid #d9e5ff;border-radius:22px;font-size:30px;font-weight:950;padding:18px 20px;outline:none;color:var(--ink);}
+    input[type="text"]:focus{border-color:var(--blue);box-shadow:0 0 0 5px rgba(52,120,255,.12)}
+    .counter{display:flex;justify-content:space-between;gap:10px;color:var(--sub);font-size:14px;font-weight:750;margin-top:10px;}
+    .examples{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px;}
+    .tag{font-size:14px;padding:8px 12px;background:#fffaf0;color:#7a3e00;border:1px solid #ffe0a8;box-shadow:none;}
+    .loading{min-height:540px;display:grid;place-items:center;text-align:center;}
+    .scanner{width:132px;height:132px;border-radius:38px;background:#fff;display:grid;place-items:center;position:relative;font-size:58px;box-shadow:var(--soft-shadow);margin:0 auto 28px;}
+    .scanner:before{content:"";position:absolute;inset:-12px;border-radius:44px;border:5px solid rgba(52,120,255,.14);border-top-color:var(--blue);animation:spin .9s linear infinite;}
+    .scanner:after{content:"";position:absolute;left:18px;right:18px;height:4px;background:linear-gradient(90deg,transparent,var(--green),transparent);top:34px;box-shadow:0 0 18px rgba(53,211,157,.75);animation:scan 1.2s ease-in-out infinite;}
+    @keyframes spin{to{transform:rotate(360deg)}}@keyframes scan{0%,100%{top:34px}50%{top:94px}}
+    .result-grid{display:grid;grid-template-columns:360px minmax(0,1fr);gap:28px;align-items:stretch;}
+    .result-panel{background:rgba(255,255,255,.86);border:1px solid rgba(23,32,51,.1);border-radius:36px;padding:30px;box-shadow:var(--soft-shadow);}
+    .mini-card{background:#fff;border:1px solid rgba(23,32,51,.1);border-radius:24px;padding:17px 18px;margin-bottom:13px;}
+    .mini-card .mini-label{font-size:12px;color:var(--sub);font-weight:950;letter-spacing:.07em;margin-bottom:6px;}
+    .mini-card .mini-value{font-size:19px;font-weight:900;line-height:1.55;}
+    .print-comment{font-size:25px;line-height:1.55;font-weight:1000;letter-spacing:-.02em;}
+    .ticket-note{margin-top:16px;border-radius:22px;padding:14px 16px;background:#fff6e6;border:1px solid #ffd79b;color:#8a4b00;font-weight:900;}
+    .result-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px;}
+    .receipt{display:none;}
+
+
+    /* 8体の個性を出すポップなキャラクターパーツ */
+    .monster{isolation:isolate;border:7px solid rgba(255,255,255,.9);}
+    .monster .face-icon{position:relative;z-index:4;font-size:58px;filter:drop-shadow(0 5px 0 rgba(255,255,255,.28));}
+    .monster .hair,.monster .cheek,.monster .accessory{position:absolute;z-index:3;pointer-events:none;}
+    .monster .cheek{top:123px;width:30px;height:15px;border-radius:50%;background:rgba(255,105,145,.55);}
+    .monster .cheek.left{left:30px}.monster .cheek.right{right:30px}
+    .monster.style-mohawk .hair{top:-46px;left:50%;transform:translateX(-50%);width:104px;height:82px;background:linear-gradient(90deg,#ff4e8a,#ffb000,#6ee7ff);clip-path:polygon(0 100%,10% 34%,24% 100%,38% 4%,53% 100%,70% 22%,84% 100%,100% 42%,96% 100%);}
+    .monster.style-buzz .hair{top:-8px;left:32px;right:32px;height:67px;border-radius:52% 52% 25% 25%;background:radial-gradient(circle,#27324b 0 2px,transparent 3px) 0 0/12px 12px,linear-gradient(#6b7692,#303a54);border:5px solid rgba(255,255,255,.7);}
+    .monster.style-cap .hair{top:-32px;left:38px;width:150px;height:78px;border-radius:80px 80px 25px 25px;background:#5086ff;transform:rotate(-6deg);box-shadow:55px 46px 0 -22px #365fd0;}
+    .monster.style-sprout .hair{top:-42px;left:96px;width:38px;height:66px;border-radius:80% 0 80% 0;background:#59df8f;transform:rotate(-26deg);box-shadow:24px 17px 0 -4px #9bed57;}
+    .monster.style-curly .hair{top:-24px;left:28px;width:174px;height:70px;background:radial-gradient(circle at 18px 36px,#764cff 0 24px,transparent 25px),radial-gradient(circle at 55px 25px,#ff6fae 0 27px,transparent 28px),radial-gradient(circle at 94px 28px,#ffba3c 0 28px,transparent 29px),radial-gradient(circle at 136px 34px,#52d6ff 0 25px,transparent 26px);}
+    .monster.style-headband .hair{top:12px;left:-8px;right:-8px;height:26px;border-radius:20px;background:linear-gradient(90deg,#ff517c,#ffcc45);transform:rotate(-4deg);box-shadow:0 8px 0 rgba(255,255,255,.45);}
+    .monster.style-antenna .hair{top:-58px;left:108px;width:14px;height:70px;border-radius:20px;background:#374159;transform:rotate(7deg);transform-origin:bottom;}
+    .monster.style-antenna .hair:after{content:"";position:absolute;top:-12px;left:-11px;width:36px;height:36px;border-radius:50%;background:#75fff0;box-shadow:0 0 0 8px rgba(117,255,240,.3);}
+    .monster.style-crown .hair{top:-42px;left:57px;width:116px;height:76px;background:linear-gradient(#ffe36b,#ff9f43);clip-path:polygon(0 100%,0 32%,24% 62%,42% 4%,62% 62%,84% 18%,100% 100%);filter:drop-shadow(0 6px 0 rgba(255,255,255,.5));}
+    .lab-card{background:linear-gradient(145deg,rgba(255,255,255,.94),rgba(255,246,214,.9));}
+    .choice:nth-child(5n+1) .mark{background:#e9f2ff;color:#3778ff}.choice:nth-child(5n+2) .mark{background:#f4e8ff;color:#9948ed}.choice:nth-child(5n+3) .mark{background:#fff0d5;color:#dc7800}.choice:nth-child(5n+4) .mark{background:#e5fff3;color:#079e6d}.choice:nth-child(5n) .mark{background:#ffe9f1;color:#e44678}
+
+    /* v3: ぷにぷにオフィス妖怪。共通の顔・白縁・ほっぺで統一し、小物と動きで個性を追加 */
+    .monster{overflow:visible;transition:border-radius .3s ease;}
+    .monster .arm,.monster .leg,.monster .prop,.monster .fx{position:absolute;pointer-events:none;z-index:2;}
+    .monster .arm{width:52px;height:24px;border-radius:999px;background:var(--c1);top:145px;box-shadow:inset 0 -6px 0 rgba(0,0,0,.06);}
+    .monster .arm.left{left:-31px;transform:rotate(24deg)}.monster .arm.right{right:-31px;transform:rotate(-24deg)}
+    .monster .leg{width:45px;height:34px;border-radius:50% 50% 45% 45%;background:var(--c2);bottom:-17px;z-index:-1;}
+    .monster .leg.left{left:43px;transform:rotate(8deg)}.monster .leg.right{right:43px;transform:rotate(-8deg)}
+    .monster .prop{z-index:5}.monster .fx{z-index:1}
+    .monster.style-sprout{border-radius:44% 56% 50% 50%/42% 44% 56% 58%;}
+    .monster.style-sprout .prop{width:52px;height:64px;right:-18px;top:102px;background:#fff36b;border:5px solid #fff;border-radius:8px;transform:rotate(10deg);box-shadow:-16px 13px 0 -3px #ff70aa,-29px -2px 0 -5px #70d7ff;animation:noteFloat 2.4s ease-in-out infinite;}
+    .monster.style-sprout .fx{width:21px;height:21px;left:-24px;top:40px;background:#fff36b;border-radius:4px;box-shadow:20px -20px 0 #ff70aa,34px 8px 0 #70d7ff;animation:noteFloat 2s ease-in-out infinite reverse;}
+    .monster.style-buzz{border-radius:49% 51% 44% 56%/43% 45% 55% 57%;}
+    .monster.style-buzz .prop{width:54px;height:54px;right:-25px;top:106px;border:8px solid #fff;background:#ff657f;border-radius:50%;box-shadow:inset 0 0 0 8px #fff,0 8px 0 rgba(0,0,0,.08);}
+    .monster.style-buzz .prop:before,.monster.style-buzz .prop:after{content:"";position:absolute;left:50%;top:50%;background:#27324b;border-radius:9px;transform-origin:left center;}
+    .monster.style-buzz .prop:before{width:16px;height:5px;transform:rotate(-90deg)}.monster.style-buzz .prop:after{width:19px;height:5px;transform:rotate(15deg)}
+    .monster.style-buzz .fx{width:70px;height:26px;left:77px;top:-24px;border:5px solid #fff;border-bottom:0;border-radius:50px 50px 0 0;background:#7d89a8;box-shadow:0 5px 0 rgba(0,0,0,.08);}
+    .monster.style-headband{border-radius:48% 52% 58% 42%/46% 42% 58% 54%;}
+    .monster.style-headband .prop{width:72px;height:50px;right:-28px;top:117px;background:#fff;border:5px solid #536fff;border-radius:8px;transform:rotate(-10deg);}
+    .monster.style-headband .prop:after{content:"";position:absolute;left:10px;right:10px;top:9px;height:20px;border-bottom:5px solid #536fff;transform:skewY(-22deg);}
+    .monster.style-headband .fx{right:-46px;top:35px;width:36px;height:18px;border-top:6px solid #fff;border-radius:50%;box-shadow:8px 10px 0 -3px #fff;animation:whoosh 1.3s ease-in-out infinite;}
+    .monster.style-cap{border-radius:43% 57% 52% 48%/48% 41% 59% 52%;}
+    .monster.style-cap .prop{width:106px;height:126px;left:-42px;top:72px;background:#ff7b3d;border:6px solid #fff;border-radius:35px 18px 24px 35px;z-index:-1;box-shadow:inset -14px 0 rgba(0,0,0,.08);}
+    .monster.style-cap .prop:before{content:"";position:absolute;width:24px;height:52px;left:-14px;top:30px;border:8px solid #fff;border-right:0;border-radius:30px 0 0 30px;}
+    .monster.style-cap .fx{right:-20px;top:43px;width:23px;height:56px;background:#61dcff;border:5px solid #fff;border-radius:8px;transform:rotate(12deg);box-shadow:-28px 18px 0 -4px #ffe161;}
+    .monster.style-antenna{border-radius:56% 44% 46% 54%/45% 53% 47% 55%;animation:bob 2.4s ease-in-out infinite,signalGlow 1.8s ease-in-out infinite;}
+    .monster.style-antenna .prop{left:-29px;top:104px;width:58px;height:78px;background:#25304a;border:6px solid #fff;border-radius:12px;transform:rotate(-8deg);}
+    .monster.style-antenna .prop:after{content:"";position:absolute;left:11px;top:12px;width:24px;height:34px;border:5px solid #6ffff0;border-left-color:transparent;border-right-color:transparent;border-radius:50%;}
+    .monster.style-antenna .fx{right:-46px;top:35px;width:75px;height:75px;border:7px solid rgba(255,255,255,.9);border-left-color:transparent;border-bottom-color:transparent;border-radius:50%;transform:rotate(-45deg);animation:pulseRing 1.5s ease-out infinite;}
+    .monster.style-crown{border-radius:38% 62% 46% 54%/48% 38% 62% 52%;}
+    .monster.style-crown .prop{width:102px;height:82px;right:-42px;top:111px;background:#ffc84d;border:6px solid #fff;border-radius:13px;box-shadow:inset 0 -15px rgba(0,0,0,.08);transform:rotate(6deg);}
+    .monster.style-crown .prop:before{content:"";position:absolute;left:13px;top:-17px;width:64px;height:23px;background:#fff;border-radius:10px;box-shadow:0 12px 0 -6px #ff75a7;}
+    .monster.style-crown .fx{left:-20px;top:53px;width:18px;height:18px;background:#fff;border-radius:50%;box-shadow:23px -23px 0 -3px #fff,35px 6px 0 -5px #fff;animation:twinkle 1.6s ease-in-out infinite;}
+    .monster.style-curly{border-radius:60% 40% 55% 45%/42% 58% 42% 58%;}
+    .monster.style-curly .prop{width:84px;height:112px;right:-42px;top:88px;background:#85e981;border:6px solid #fff;border-radius:42px 42px 22px 22px;z-index:-1;box-shadow:inset 0 -20px rgba(0,0,0,.05);}
+    .monster.style-curly .prop:before{content:"";position:absolute;left:19px;top:25px;width:35px;height:45px;border:6px solid rgba(255,255,255,.8);border-radius:10px;}
+    .monster.style-curly .fx{left:-6px;bottom:22px;width:42px;height:14px;background:#fff;border-radius:50%;box-shadow:12px 10px 0 -3px rgba(255,255,255,.7);animation:zzz 2s ease-in-out infinite;}
+    .monster.style-mohawk{border-radius:52% 48% 42% 58%/40% 47% 53% 60%;}
+    .monster.style-mohawk .prop{width:65px;height:78px;right:-28px;top:92px;background:#fff;border:5px solid #ff5b50;border-radius:5px;transform:rotate(8deg);box-shadow:-13px 11px 0 -2px #fff,-13px 11px 0 3px #ffae45;}
+    .monster.style-mohawk .prop:after{content:"";position:absolute;left:9px;right:9px;top:16px;height:5px;background:#ff5b50;box-shadow:0 14px #ff5b50,0 28px #ff5b50;}
+    .monster.style-mohawk .fx{left:-20px;top:45px;width:28px;height:48px;background:linear-gradient(#fff06a,#ff7a3d,#ff4d70);clip-path:polygon(50% 0,100% 48%,70% 100%,45% 72%,18% 100%,0 45%);animation:flame 1s ease-in-out infinite alternate;}
+    @keyframes noteFloat{50%{transform:translateY(-9px) rotate(-4deg)}}
+    @keyframes whoosh{50%{transform:translateX(9px);opacity:.4}}
+    @keyframes signalGlow{50%{filter:drop-shadow(0 0 14px rgba(111,255,240,.8))}}
+    @keyframes pulseRing{0%{transform:rotate(-45deg) scale(.5);opacity:.9}100%{transform:rotate(-45deg) scale(1.35);opacity:0}}
+    @keyframes twinkle{50%{transform:scale(1.35) rotate(20deg);opacity:.55}}
+    @keyframes zzz{50%{transform:translate(9px,-9px);opacity:.35}}
+    @keyframes flame{to{transform:scaleY(1.2) rotate(5deg)}}
+
+
+    /* Print-friendly pop palette: bright, clean, and consistent across all eight characters */
+    .monster .face-icon{display:none!important;}
+    .monster{
+      border-color:#fffaf0!important;
+      box-shadow:inset 0 -14px 0 rgba(67,50,82,.06),0 18px 28px rgba(67,50,82,.14)!important;
+      -webkit-print-color-adjust:exact;
+      print-color-adjust:exact;
+    }
+    .monster:before,.monster:after{background:#2f3350!important;box-shadow:0 0 0 8px #fffaf0!important;}
+    .monster .mouth{background:#fff!important;box-shadow:inset 0 -10px 0 #ff91ac!important;z-index:6!important;}
+    .monster .cheek{background:#ff91ac!important;opacity:.72;z-index:6!important;}
+
+    /* Each character gets a high-chroma, print-safe two-color combination */
+    .monster.style-sprout{--c1:#4f9cff!important;--c2:#ffd34f!important;}
+    .monster.style-buzz{--c1:#ff6f86!important;--c2:#ffb84d!important;}
+    .monster.style-headband{--c1:#756cff!important;--c2:#42cde1!important;}
+    .monster.style-cap{--c1:#ff824f!important;--c2:#ffd84f!important;}
+    .monster.style-antenna{--c1:#42bfe8!important;--c2:#9a72e8!important;}
+    .monster.style-crown{--c1:#8bcf57!important;--c2:#ffc94f!important;}
+    .monster.style-curly{--c1:#43c6a8!important;--c2:#81d96b!important;}
+    .monster.style-mohawk{--c1:#ff704d!important;--c2:#ff4f76!important;}
+
+    /* Props use solid colors rather than translucent gradients so they reproduce cleanly on paper */
+    .style-sprout .prop{background:#ffe45f!important;box-shadow:-16px 13px 0 -3px #ff7ea8,-29px -2px 0 -5px #65ccea!important;}
+    .style-buzz .prop{background:#ff6f86!important;}
+    .style-headband .prop{border-color:#665fe6!important;}
+    .style-cap .prop{background:#f26f43!important;}
+    .style-antenna .prop{background:#39405f!important;}
+    .style-crown .prop{background:#ffc94f!important;}
+    .style-curly .prop{background:#78cf83!important;}
+    .style-mohawk .prop{border-color:#e95f55!important;}
+
+    .lab-card{background:#fffdf5!important;border:2px solid #f2d8ad!important;box-shadow:0 14px 30px rgba(72,55,88,.12)!important;}
+    #visualCard:after{content:"";position:absolute;inset:14px;border:3px solid #ffd27a;border-radius:28px;pointer-events:none;opacity:.5;}
+
+    @media print{
+      *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}
+      body{background:#fff!important;}
+      .monster{filter:none!important;box-shadow:none!important;}
+      .lab-card{background:#fffdf5!important;box-shadow:none!important;}
+    }
+
+
+    /* Final shape adjustment: all eight characters use the same simple round silhouette */
+    .monster,
+    .monster.style-sprout,
+    .monster.style-buzz,
+    .monster.style-headband,
+    .monster.style-cap,
+    .monster.style-antenna,
+    .monster.style-crown,
+    .monster.style-curly,
+    .monster.style-mohawk{
+      width:220px!important;
+      height:220px!important;
+      border-radius:50%!important;
+    }
+    .monster .arm{top:140px!important;}
+    .monster .leg{bottom:-14px!important;}
+    .monster .cheek{top:120px!important;}
+    .monster:before,.monster:after{top:74px!important;}
+    .monster .mouth{bottom:57px!important;}
+
+
+    /* Pastel translucent palette: clean on screen and soft when printed */
+    .monster{
+      background:
+        radial-gradient(circle at 35% 25%,rgba(255,255,255,.72),transparent 23%),
+        linear-gradient(145deg,var(--c1),var(--c2))!important;
+      border:8px solid rgba(255,255,255,.88)!important;
+      box-shadow:
+        inset 0 -13px 0 rgba(83,67,105,.045),
+        inset 12px 12px 24px rgba(255,255,255,.22),
+        0 18px 30px rgba(89,77,112,.13)!important;
+    }
+    .monster.style-sprout{--c1:#a9d5ff!important;--c2:#ffe8a8!important;}
+    .monster.style-buzz{--c1:#ffb8c7!important;--c2:#ffd8a8!important;}
+    .monster.style-headband{--c1:#c5bcff!important;--c2:#aee8ef!important;}
+    .monster.style-cap{--c1:#ffc4a8!important;--c2:#ffedaa!important;}
+    .monster.style-antenna{--c1:#a9ddf3!important;--c2:#cfbdf4!important;}
+    .monster.style-crown{--c1:#c7e8a8!important;--c2:#ffe3a1!important;}
+    .monster.style-curly{--c1:#afe5d3!important;--c2:#ccecae!important;}
+    .monster.style-mohawk{--c1:#ffbea9!important;--c2:#ffaec3!important;}
+
+    .monster:before,.monster:after{
+      background:#50536f!important;
+      box-shadow:0 0 0 8px rgba(255,255,255,.82)!important;
+    }
+    .monster .mouth{background:rgba(255,255,255,.94)!important;box-shadow:inset 0 -10px 0 #ffb4c4!important;}
+    .monster .cheek{background:#ffafbf!important;opacity:.62!important;}
+
+    /* Softer accessories that remain distinct in CMYK-style office printing */
+    .style-sprout .hair{background:#91d7a8!important;box-shadow:24px 17px 0 -4px #c6e78b!important;}
+    .style-sprout .prop{background:#fff0a9!important;box-shadow:-16px 13px 0 -3px #ffb8ca,-29px -2px 0 -5px #a9ddeb!important;}
+    .style-buzz .hair{background:radial-gradient(circle,#596077 0 2px,transparent 3px) 0 0/12px 12px,linear-gradient(#9ba5bd,#68718d)!important;}
+    .style-buzz .prop{background:#ff9fb3!important;}
+    .style-headband .hair{background:linear-gradient(90deg,#ff9eb6,#ffe18f)!important;}
+    .style-headband .prop{border-color:#9f97ec!important;}
+    .style-cap .hair{background:#8fb9e9!important;box-shadow:55px 46px 0 -22px #709bd2!important;}
+    .style-cap .prop{background:#f5a286!important;}
+    .style-antenna .hair{background:#67708d!important;}
+    .style-antenna .hair:after{background:#a9efe6!important;box-shadow:0 0 0 8px rgba(169,239,230,.35)!important;}
+    .style-crown .hair{background:linear-gradient(#fff0a8,#ffc887)!important;}
+    .style-crown .prop{background:#ffe0a0!important;}
+    .style-curly .hair{background:radial-gradient(circle at 18px 36px,#aea0e8 0 24px,transparent 25px),radial-gradient(circle at 55px 25px,#f4aecb 0 27px,transparent 28px),radial-gradient(circle at 94px 28px,#f8d69b 0 28px,transparent 29px),radial-gradient(circle at 136px 34px,#a9deeb 0 25px,transparent 26px)!important;}
+    .style-curly .prop{background:#a9dcb6!important;}
+    .style-mohawk .hair{background:linear-gradient(90deg,#ff9db9,#ffd08e,#a9dfeb)!important;}
+    .style-mohawk .prop{border-color:#f39a92!important;}
+
+    .lab-card{background:rgba(255,253,248,.94)!important;border-color:#efe2d1!important;}
+    #visualCard:after{border-color:#f4d6a7!important;opacity:.42!important;}
+
+    @media print{
+      .monster{
+        background:linear-gradient(145deg,var(--c1),var(--c2))!important;
+        border-color:#fff!important;
+        box-shadow:none!important;
+      }
+    }
+
+
+    /* Deeper translucent pastels and a fluffy flame hairstyle for the phoenix */
+    .monster.style-sprout{--c1:#79baff!important;--c2:#ffda76!important;}
+    .monster.style-buzz{--c1:#ff8fa8!important;--c2:#ffc17d!important;}
+    .monster.style-headband{--c1:#9f92ff!important;--c2:#77d8e5!important;}
+    .monster.style-cap{--c1:#ffa47e!important;--c2:#ffe071!important;}
+    .monster.style-antenna{--c1:#73c9eb!important;--c2:#ad91e7!important;}
+    .monster.style-crown{--c1:#9bd873!important;--c2:#ffd36e!important;}
+    .monster.style-curly{--c1:#78d2b5!important;--c2:#a9df79!important;}
+    .monster.style-mohawk{--c1:#ff9a79!important;--c2:#ff819f!important;}
+
+    .monster{
+      background:
+        radial-gradient(circle at 34% 24%,rgba(255,255,255,.62),transparent 22%),
+        linear-gradient(145deg,var(--c1),var(--c2))!important;
+    }
+
+    /* Replace the geometric mohawk with a soft, fluffy, flickering flame mane */
+    .monster.style-mohawk .hair{
+      top:-66px!important;
+      left:31px!important;
+      width:160px!important;
+      height:105px!important;
+      transform:none!important;
+      clip-path:none!important;
+      background:
+        radial-gradient(ellipse at 13% 78%,#ff94b1 0 23px,transparent 24px),
+        radial-gradient(ellipse at 30% 52%,#ffb06f 0 30px,transparent 31px),
+        radial-gradient(ellipse at 48% 30%,#ffe07a 0 35px,transparent 36px),
+        radial-gradient(ellipse at 66% 49%,#ff997c 0 31px,transparent 32px),
+        radial-gradient(ellipse at 84% 74%,#ff7fa4 0 24px,transparent 25px)!important;
+      filter:drop-shadow(0 6px 0 rgba(255,255,255,.74)) drop-shadow(0 8px 9px rgba(190,77,105,.16))!important;
+      animation:fluffyFlame 1.65s ease-in-out infinite alternate!important;
+      transform-origin:50% 100%!important;
+    }
+    .monster.style-mohawk .hair:before,
+    .monster.style-mohawk .hair:after{
+      content:"";
+      position:absolute;
+      display:block;
+      border-radius:50% 50% 58% 42%;
+      transform-origin:50% 100%;
+    }
+    .monster.style-mohawk .hair:before{
+      left:52px;top:-24px;width:54px;height:73px;
+      background:linear-gradient(180deg,#fff0a0 0%,#ffbd73 56%,#ff8fa6 100%);
+      transform:rotate(5deg);
+      animation:flameTuft 1.25s ease-in-out infinite alternate;
+    }
+    .monster.style-mohawk .hair:after{
+      left:15px;top:15px;width:43px;height:62px;
+      background:linear-gradient(180deg,#ffd67b,#ff8eaa);
+      transform:rotate(-18deg);
+      box-shadow:91px 10px 0 -2px #ff947f;
+      animation:sideFlame 1.45s ease-in-out infinite alternate;
+    }
+    @keyframes fluffyFlame{
+      from{transform:scaleY(.94) rotate(-1deg)}
+      to{transform:scaleY(1.06) rotate(1deg)}
+    }
+    @keyframes flameTuft{
+      from{transform:rotate(2deg) scaleY(.94)}
+      to{transform:rotate(9deg) scaleY(1.08)}
+    }
+    @keyframes sideFlame{
+      from{transform:rotate(-20deg) translateY(2px)}
+      to{transform:rotate(-12deg) translateY(-3px)}
+    }
+
+    .style-sprout .hair{background:#69c894!important;box-shadow:24px 17px 0 -4px #a9db70!important;}
+    .style-sprout .prop{background:#ffe47f!important;box-shadow:-16px 13px 0 -3px #ff91b2,-29px -2px 0 -5px #78cfe0!important;}
+    .style-buzz .prop{background:#ff819f!important;}
+    .style-headband .hair{background:linear-gradient(90deg,#ff82a5,#ffd16c)!important;}
+    .style-cap .hair{background:#72a8df!important;box-shadow:55px 46px 0 -22px #5688c1!important;}
+    .style-cap .prop{background:#ef8c6c!important;}
+    .style-antenna .hair:after{background:#79dfd5!important;}
+    .style-crown .hair{background:linear-gradient(#ffe47e,#ffb96d)!important;}
+    .style-crown .prop{background:#ffd077!important;}
+    .style-curly .prop{background:#83ca95!important;}
+
+
+    /* Cover character: irregular fluffy blue hair */
+    #start .monster.style-curly .hair{
+      top:-48px!important;
+      left:17px!important;
+      width:188px!important;
+      height:112px!important;
+      transform:none!important;
+      background:
+        radial-gradient(ellipse at 8% 72%,#90d9f3 0 29px,transparent 30px),
+        radial-gradient(ellipse at 20% 43%,#78c4ed 0 34px,transparent 35px),
+        radial-gradient(ellipse at 36% 65%,#a6e5f5 0 32px,transparent 33px),
+        radial-gradient(ellipse at 48% 28%,#6baee5 0 40px,transparent 41px),
+        radial-gradient(ellipse at 63% 55%,#91d8f0 0 36px,transparent 37px),
+        radial-gradient(ellipse at 78% 36%,#7dbfe9 0 33px,transparent 34px),
+        radial-gradient(ellipse at 92% 70%,#a9e8f3 0 28px,transparent 29px)!important;
+      filter:drop-shadow(0 7px 0 rgba(255,255,255,.78)) drop-shadow(0 10px 12px rgba(72,130,181,.18))!important;
+      animation:coverFluffySway 2.5s ease-in-out infinite alternate!important;
+      transform-origin:50% 100%!important;
+    }
+    #start .monster.style-curly .hair:before,
+    #start .monster.style-curly .hair:after{
+      content:"";
+      position:absolute;
+      display:block;
+      transform-origin:50% 100%;
+    }
+    #start .monster.style-curly .hair:before{
+      left:58px;top:-36px;width:67px;height:83px;
+      background:linear-gradient(180deg,#b9edf7 0%,#77c4eb 64%,#6aaae0 100%);
+      border-radius:61% 39% 54% 46% / 74% 56% 44% 26%;
+      transform:rotate(8deg);
+      animation:coverTopTuft 1.8s ease-in-out infinite alternate;
+    }
+    #start .monster.style-curly .hair:after{
+      left:3px;top:8px;width:54px;height:75px;
+      background:linear-gradient(180deg,#9de2f4,#68b3e6);
+      border-radius:72% 28% 61% 39% / 68% 54% 46% 32%;
+      transform:rotate(-22deg);
+      box-shadow:130px 13px 0 -5px #85cdec;
+      animation:coverSideTuft 2.1s ease-in-out infinite alternate;
+    }
+    @keyframes coverFluffySway{
+      from{transform:scaleY(.96) rotate(-1.5deg)}
+      to{transform:scaleY(1.045) rotate(1.5deg)}
+    }
+    @keyframes coverTopTuft{
+      from{transform:rotate(3deg) translateY(2px)}
+      to{transform:rotate(13deg) translateY(-4px)}
+    }
+    @keyframes coverSideTuft{
+      from{transform:rotate(-25deg) translateY(2px)}
+      to{transform:rotate(-15deg) translateY(-3px)}
+    }
+
+
+    /* Cover correction: blue BODY, flame-shaped HAIR */
+    #start .monster.style-curly{
+      --c1:#62b9ee!important;
+      --c2:#8f9ff2!important;
+      background:
+        radial-gradient(circle at 34% 24%,rgba(255,255,255,.64),transparent 22%),
+        linear-gradient(145deg,var(--c1),var(--c2))!important;
+    }
+    #start .monster.style-curly .hair{
+      top:-76px!important;
+      left:25px!important;
+      width:172px!important;
+      height:125px!important;
+      transform:none!important;
+      clip-path:polygon(
+        0% 100%, 5% 70%, 12% 84%, 16% 46%, 25% 70%,
+        31% 22%, 40% 60%, 50% 0%, 58% 57%, 68% 18%,
+        73% 66%, 84% 34%, 87% 76%, 96% 57%, 100% 100%
+      )!important;
+      background:linear-gradient(180deg,#fff0a0 0%,#ffc56e 35%,#ff8a71 68%,#ff6f93 100%)!important;
+      border-radius:0!important;
+      box-shadow:none!important;
+      filter:drop-shadow(0 6px 0 rgba(255,255,255,.78)) drop-shadow(0 9px 10px rgba(207,76,105,.18))!important;
+      animation:coverFlameWave 1.45s ease-in-out infinite alternate!important;
+      transform-origin:50% 100%!important;
+    }
+    #start .monster.style-curly .hair:before,
+    #start .monster.style-curly .hair:after{
+      content:"";
+      position:absolute;
+      display:block;
+      bottom:0;
+      transform-origin:50% 100%;
+      border-radius:0!important;
+    }
+    #start .monster.style-curly .hair:before{
+      left:48px;width:70px;height:105px;
+      background:linear-gradient(180deg,#fff8b5,#ffd36f 45%,#ff9677 100%);
+      clip-path:polygon(0 100%,12% 56%,31% 77%,49% 0,66% 73%,88% 37%,100% 100%);
+      animation:coverFlameCenter 1.1s ease-in-out infinite alternate;
+    }
+    #start .monster.style-curly .hair:after{
+      left:5px;width:155px;height:85px;
+      background:linear-gradient(180deg,#ffd877,#ff8a79 58%,#ff6f9d);
+      clip-path:polygon(0 100%,8% 43%,20% 81%,31% 12%,43% 76%,57% 29%,69% 82%,83% 7%,92% 66%,100% 100%);
+      animation:coverFlameSides 1.7s ease-in-out infinite alternate;
+      opacity:.92;
+    }
+    @keyframes coverFlameWave{
+      from{transform:skewX(-2deg) scaleY(.95)}
+      to{transform:skewX(2deg) scaleY(1.06)}
+    }
+    @keyframes coverFlameCenter{
+      from{transform:rotate(-3deg) scaleY(.94)}
+      to{transform:rotate(4deg) scaleY(1.08)}
+    }
+    @keyframes coverFlameSides{
+      from{transform:skewX(3deg) translateY(2px)}
+      to{transform:skewX(-3deg) translateY(-3px)}
+    }
+
+
+    /* Requested final eight-character color pair mapping */
+    /* 1. 付箋の錬金術師: ライトブルー x ブラウン */
+    .monster.style-sprout{--c1:#8fd3f4!important;--c2:#a8795f!important;}
+    /* 2. 会議室の番人: レッド x グレー */
+    .monster.style-buzz{--c1:#e9686a!important;--c2:#a9adb7!important;}
+    /* 3. メールの忍者: オレンジ x ホワイト */
+    .monster.style-headband{--c1:#f6a15f!important;--c2:#fffaf1!important;}
+    /* 4. 防災リュックの守護者: イエロー x ブラック */
+    .monster.style-cap{--c1:#f5d557!important;--c2:#3f4350!important;}
+    /* 5. Wi-Fiの精霊: ピンク x 水色 */
+    .monster.style-antenna{--c1:#f5a8c4!important;--c2:#8fd8ed!important;}
+    /* 6. 収納ボックスの賢者: ベージュ x レッド */
+    .monster.style-crown{--c1:#e8cfad!important;--c2:#dc6465!important;}
+    /* 7. チェアの癒し手: パープル x グレー */
+    .monster.style-curly{--c1:#a58cd8!important;--c2:#adb3bf!important;}
+    /* 8. 締切前のフェニックス: グリーン x ブラウン */
+    .monster.style-mohawk{--c1:#79c990!important;--c2:#9a7058!important;}
+
+    /* Cover character is the chair healer, so its body follows purple x gray. */
+    #start .monster.style-curly{
+      --c1:#a58cd8!important;
+      --c2:#adb3bf!important;
+      background:
+        radial-gradient(circle at 34% 24%,rgba(255,255,255,.62),transparent 22%),
+        linear-gradient(145deg,var(--c1),var(--c2))!important;
+    }
+
+    /* Supporting parts are coordinated to each assigned pair. */
+    .style-sprout .hair{background:#75c6e9!important;box-shadow:24px 17px 0 -4px #a8795f!important;}
+    .style-sprout .prop{background:#bfe7f7!important;box-shadow:-16px 13px 0 -3px #a8795f,-29px -2px 0 -5px #8fd3f4!important;}
+    .style-buzz .hair{background:radial-gradient(circle,#666b76 0 2px,transparent 3px) 0 0/12px 12px,linear-gradient(#bcc0c8,#868b96)!important;}
+    .style-buzz .prop{background:#e9686a!important;}
+    .style-headband .hair{background:linear-gradient(90deg,#f6a15f,#fffaf1)!important;}
+    .style-headband .prop{background:#fffaf1!important;border-color:#e78d4e!important;}
+    .style-cap .hair{background:#3f4350!important;box-shadow:55px 46px 0 -22px #292c35!important;}
+    .style-cap .prop{background:#e9c43e!important;border-color:#fff4ba!important;}
+    .style-antenna .hair{background:#e998b8!important;}
+    .style-antenna .hair:after{background:#8fd8ed!important;box-shadow:0 0 0 8px rgba(143,216,237,.35)!important;}
+    .style-antenna .prop{background:#6dbed7!important;}
+    .style-crown .hair{background:linear-gradient(#ead6ba,#dc6465)!important;}
+    .style-crown .prop{background:#dfbfa0!important;}
+    .style-curly .prop{background:#959aa6!important;}
+    .style-mohawk .prop{border-color:#79c990!important;box-shadow:-13px 11px 0 -2px #fff,-13px 11px 0 3px #9a7058!important;}
+
+    @media(max-width:850px){
+      body{padding:0}.wrap{border-radius:0;min-height:100vh}.navtop{padding:14px 16px}.badge{display:none}.screen{padding:28px 18px 38px}.hero,.result-grid{grid-template-columns:1fr;min-height:auto}h1{font-size:44px}h2{font-size:31px}.lead{font-size:18px}.monster{width:200px;height:200px}.monster-stage{height:250px}.qhead{display:block}.choice strong{font-size:16px}input[type="text"]{font-size:23px}.print-comment{font-size:20px}.nav{position:sticky;bottom:0;background:rgba(255,255,255,.88);padding:12px;border-radius:22px;backdrop-filter:blur(8px)}
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap" role="application">
+    <header class="navtop">
+      <div class="logo"><div class="logo-mark">AI</div><div>AIキャラ化ラボ</div></div>
+      <div class="badge">オフィストリップ限定デモ｜3問＋15字で相棒召喚</div>
+    </header>
+
+    <section id="start" class="screen active">
+      <div class="hero">
+        <div class="hero-copy">
+          <div class="label">OFFICE TRIP WORKSHOP</div>
+          <h1>仕事のモヤモヤを<br><span class="headline-grad">ゆるい相棒</span>に変換。</h1>
+          <p class="lead">3問に答えて、最後に15字以内で仕事の悩みを入力。AI風の解析で、8体のぷにぷにオフィス妖怪から、あなたの相棒を召喚します。</p>
+          <div class="stepchips">
+            <span class="chip">1. 3問タップ</span><span class="chip">2. モヤモヤ入力</span><span class="chip">3. 相棒キャラ表示</span><span class="chip">4. AI風コメント表示</span>
+          </div>
+          <div class="btnrow">
+            <button class="primary" onclick="goQuestion(0)">診断をはじめる</button>
+            <button class="secondary" onclick="showScreen('about')">仕組みを見る</button>
+          </div>
+        </div>
+        <div class="lab-card">
+          <div class="monster-stage">
+            <div class="spark s1"></div><div class="spark s2"></div><div class="spark s3"></div>
+            <div class="monster style-curly"><div class="hair"></div><div class="fx"></div><div class="prop"></div><div class="arm left"></div><div class="arm right"></div><div class="leg left"></div><div class="leg right"></div><div class="cheek left"></div><div class="cheek right"></div><div class="mouth"></div><span class="face-icon">?</span></div>
+          </div>
+          <div class="label">RESULT CARD</div>
+          <div class="card-title">あなたの相棒は<br>診断後に召喚されます</div>
+          <p class="muted">結果に合わせてキャラクターカードをお渡し。結果ごとに変わる、AI風のひとことコメントも楽しめます。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="about" class="screen">
+      <div class="label">HOW IT WORKS</div>
+      <h2>このデモの仕組み</h2>
+      <div class="input-panel">
+        <p><strong>診断結果は点数式</strong>で安定させています。3問の回答ごとにキャラクターへ点数が入り、一番点数が高い相棒が表示されます。</p>
+        <p><strong>自由記述は15字以内</strong>です。入力された仕事のモヤモヤは、短いAI風コメントに反映されます。</p>
+        <p class="muted">本デモはAI API未接続の簡易版です。本番ではコメント部分だけ本物のAI生成に差し替えできます。</p>
+      </div>
+      <div class="nav"><button class="secondary" onclick="showScreen('start')">戻る</button><button class="primary" onclick="goQuestion(0)">診断へ進む</button></div>
+    </section>
+
+    <section id="question" class="screen">
+      <div class="progress"><span id="bar"></span></div>
+      <div class="qhead">
+        <div><div class="label" id="qnum">QUESTION 1 / 3</div><h2 id="qtitle"></h2></div>
+        <div class="badge">直感で選んでOK</div>
+      </div>
+      <div id="choices" class="choices"></div>
+      <div class="nav"><button class="secondary" onclick="backQuestion()" id="backBtn">戻る</button><button class="primary" onclick="nextQuestion()" id="nextBtn">次へ</button></div>
+    </section>
+
+    <section id="free" class="screen">
+      <div class="progress"><span style="width:88%"></span></div>
+      <div class="label">LAST STEP</div>
+      <h2>仕事のモヤモヤを<br>15字以内で入力</h2>
+      <div class="input-panel">
+        <input id="concern" type="text" maxlength="15" placeholder="例：会議が多い" autocomplete="off" />
+        <div class="counter"><span>個人名・会社名・連絡先は入れないでください</span><span id="count">0 / 15</span></div>
+        <div class="examples">
+          <button class="tag" onclick="setConcern('会議が多い')">会議が多い</button>
+          <button class="tag" onclick="setConcern('メール多い')">メール多い</button>
+          <button class="tag" onclick="setConcern('机が汚い')">机が汚い</button>
+          <button class="tag" onclick="setConcern('納期が怖い')">納期が怖い</button>
+          <button class="tag" onclick="setConcern('疲れた')">疲れた</button>
+        </div>
+      </div>
+      <div class="nav"><button class="secondary" onclick="goQuestion(2)">戻る</button><button class="primary" onclick="analyze()">AI解析する</button></div>
+    </section>
+
+    <section id="loading" class="screen">
+      <div class="loading">
+        <div class="scanner">🔎</div>
+        <h2>AIがモヤモヤを変換中...</h2>
+        <p class="lead">仕事の悩みから、相棒キャラと持ち帰りコメントを生成しています。</p>
+      </div>
+    </section>
+
+    <section id="result" class="screen">
+      <div class="result-grid">
+        <div class="lab-card" id="visualCard">
+          <div class="monster-stage">
+            <div class="spark s1"></div><div class="spark s2"></div><div class="spark s3"></div>
+            <div class="monster" id="monsterVisual"><div class="hair"></div><div class="fx"></div><div class="prop"></div><div class="arm left"></div><div class="arm right"></div><div class="leg left"></div><div class="leg right"></div><div class="cheek left"></div><div class="cheek right"></div><div class="mouth"></div><span class="face-icon" id="monsterIcon"></span></div>
+          </div>
+          <div class="label">あなたの相棒キャラ</div>
+          <div class="card-title" id="charName"></div>
+          <p class="muted" id="charTitle"></p>
+        </div>
+        <div class="result-panel">
+          <div class="label">AI解析完了</div>
+          <h2>今日のAI風コメントを<br>チェック！</h2>
+          <div class="mini-card"><div class="mini-label">仕事のモヤモヤ</div><div class="mini-value" id="concernView"></div></div>
+          <div class="mini-card"><div class="mini-label">相棒の特徴</div><div class="mini-value" id="charDesc"></div></div>
+          <div class="mini-card"><div class="mini-label">AIからのひとこと</div><div class="print-comment" id="aiComment"></div></div>
+          <div class="ticket-note">同じキャラクターでも、診断するたびにコメントが変わります。</div>
+          <div class="result-actions"><button class="primary" onclick="resetApp()">もう一度診断</button></div>
+        </div>
+      </div>
+    </section>
+  </main>
+<script>
+const characters={
+  sticky:{name:'付箋の錬金術師',title:'情報を貼って世界を整える相棒',desc:'散らかったタスクやメモを、作戦図に変えてくれる文具系モンスター。',colors:['#55a6ff','#ffd34d'],icon:'📝',style:'sprout',comments:[
+    'モヤモヤは、頭の外に貼り出すと急に小さく見えます。まずは一枚から。',
+    '全部覚えなくて大丈夫。今日の優先順位を3枚だけ並べてみましょう。',
+    '情報が多い日は、色分けが味方。あなたの整理力はちゃんと武器です。',
+    'やることが渋滞中。付箋に分ければ、出口はきっと見つかります。',
+    '頭の中の会議は一度終了。書き出した瞬間から作戦タイムです。']},
+  meeting:{name:'会議室の番人',title:'終わらない会議を見守る相棒',desc:'脱線しそうな会議を、そっと本題に戻すオフィス系モンスター。',colors:['#ff6f91','#ffbd54'],icon:'⏰',style:'buzz',comments:[
+    '会議が多いあなたは、話の迷路に出口を作れるタイプです。',
+    'その議題、ゴールを一言決めるだけで会議時間が少し縮まりそうです。',
+    '今日の必殺技は「結論からいきましょう」。やさしく唱えてみて。',
+    'みんなの話を聞けるのは才能。最後に決定事項だけ捕まえましょう。',
+    '会議室の空気は読めています。次は終了時刻も守ってみせましょう。']},
+  mail:{name:'メールの忍者',title:'未読の森を駆け抜ける相棒',desc:'通知と返信の波をすり抜け、大事な一通を見つける連絡系モンスター。',colors:['#7e8cff','#28d5e5'],icon:'✉️',style:'headband',comments:[
+    '受信箱は現代の密林。全部倒さず、大事な一通を見抜けば勝ちです。',
+    '即レスだけが正義ではありません。まとめて返す忍術も立派な時短です。',
+    '通知を少し眠らせると、あなたの集中力がこっそり戻ってきます。',
+    '短く、先に結論。今日のメールはそれだけで十分伝わります。',
+    '未読の数より優先度。忍者の目で、今返す一通を選びましょう。']},
+  disaster:{name:'防災リュックの守護者',title:'もしもの時に頼れる相棒',desc:'普段は静かに待機し、いざという時に安心を届ける防災系モンスター。',colors:['#ff8a3d','#ffe15f'],icon:'🎒',style:'cap',comments:[
+    '心配できるのは、先を見ている証拠。あなたは職場の静かな守護者です。',
+    '備えは大げさなくらいでちょうどいい。まずは期限をひとつ確認しましょう。',
+    'もしもを考えられる人がいるだけで、職場の安心度は上がっています。',
+    '今日の安心ミッションは、避難経路を一度見ること。それだけでも前進です。',
+    '守護者は準備上手。水、電源、連絡手段のどれか一つを見直してみて。']},
+  wifi:{name:'Wi-Fiの精霊',title:'つながらない空気を整える相棒',desc:'PCやネットのモヤモヤを軽くする、ふわっとしたICT系モンスター。',colors:['#35c8ff','#a57bff'],icon:'📶',style:'antenna',comments:[
+    'わからない時は、心も一度再起動。つながれば仕事は少し軽くなります。',
+    'まず保存、次に再起動。精霊の定番コンボで落ち着いていきましょう。',
+    'つながらない日は、あなたのせいではなく電波の気分かもしれません。',
+    '便利な機能を一つ覚えれば今日は勝ち。全部使いこなさなくて大丈夫。',
+    '困った画面はスクショが最強の呪文。誰かに相談しやすくなります。']},
+  storage:{name:'収納ボックスの賢者',title:'物に住所を与える相棒',desc:'書類や文具の居場所を決め、探し物を減らす収納系モンスター。',colors:['#a6e84b','#ffc947'],icon:'📦',style:'crown',comments:[
+    '机が散らかるのは、アイデアがあふれている証拠。物に住所をあげましょう。',
+    '戻す場所が決まれば、片付けは考えずにできます。住所表示が近道です。',
+    '全部捨てなくて大丈夫。よく使う物だけ一等地に置いてみましょう。',
+    '探し物の時間は、収納の賢者が回収します。まずは引き出し一段から。',
+    '迷子の文具を発見。仲間ごとに集めると、机はすぐ落ち着きます。']},
+  chair:{name:'チェアの癒し手',title:'働く体力を回復する相棒',desc:'疲れや姿勢の乱れに気づかせてくれる、やさしい家具系モンスター。',colors:['#20c7b1','#88e96f'],icon:'🪑',style:'curly',comments:[
+    '疲れたあなたは今日もよく戦いました。休憩は次の一手の充電です。',
+    '肩が上がっていたら、息を吐いてストン。30秒でも回復タイムです。',
+    '座り方を少し変えるだけで、午後の自分がちょっと助かります。',
+    'がんばり続けるより、こまめに回復。癒し手は小休憩を推奨します。',
+    '足の裏を床につけて深呼吸。仕事のペースを一度取り戻しましょう。']},
+  phoenix:{name:'締切前のフェニックス',title:'追い込まれてから翼が出る相棒',desc:'時間がない時ほど火がつく、ラストスパート型モンスター。',colors:['#ff994f','#ff4848'],icon:'🔥',style:'mohawk',comments:[
+    '納期が近いほど翼が出るタイプ。火事場力は、もはや才能です。',
+    '燃える前に5分だけ着手すると、未来のあなたがかなり助かります。',
+    '締切の炎は味方にも敵にもなります。今日は小さく火をつけましょう。',
+    'ラストスパートは得意技。今回はスタートダッシュも少し借りてみて。',
+    'その集中力は本物です。終わったらきちんとクールダウンも忘れずに。']}
+};
+const questions=[
+  {title:'仕事中、よくある状態は？',choices:[
+    {label:'頭の中がタスクでいっぱい',sub:'やることが多くて整理したい',score:{sticky:3,storage:1,phoenix:1}},
+    {label:'会議や連絡に追われている',sub:'予定と通知に囲まれがち',score:{meeting:3,mail:2}},
+    {label:'机や書類が散らかりがち',sub:'探し物がよく発生する',score:{storage:3,sticky:2}},
+    {label:'体や集中力がしんどい',sub:'疲れ、眠気、座りっぱなし',score:{chair:3,phoenix:1}},
+    {label:'PCやシステムに振り回される',sub:'ネットやDXでつまずきがち',score:{wifi:3,mail:1,sticky:1}}
+  ]},
+  {title:'今、一番欲しい助けは？',choices:[
+    {label:'整理してくれる力',sub:'情報や物をすっきりさせたい',score:{sticky:2,storage:2}},
+    {label:'時間を生み出す力',sub:'ムダを減らして早く終わらせたい',score:{meeting:2,mail:1,phoenix:2}},
+    {label:'集中できる環境',sub:'作業に入り込める状態がほしい',score:{chair:3,wifi:1,sticky:1}},
+    {label:'もしもに備える安心',sub:'トラブルや災害に備えたい',score:{disaster:3,wifi:1,storage:1}},
+    {label:'面倒な作業を減らす力',sub:'資料や印刷、処理を楽にしたい',score:{wifi:2,mail:2,sticky:1}}
+  ]},
+  {title:'あなたの仕事スタイルに近いのは？',choices:[
+    {label:'ぎりぎりで火がつく',sub:'追い込まれると急に強い',score:{phoenix:3,sticky:1,chair:1}},
+    {label:'まわりを支えることが多い',sub:'人のために動くことが多い',score:{disaster:2,chair:2,meeting:1}},
+    {label:'一人で黙々と進めたい',sub:'集中して進める時間が好き',score:{sticky:2,storage:2,chair:1}},
+    {label:'人とのやり取りが多い',sub:'会話、調整、連絡が多い',score:{meeting:2,mail:2}},
+    {label:'新しいツールに興味はある',sub:'便利なら試してみたい',score:{wifi:3,sticky:1,mail:1}}
+  ]}
+];
+let current=0,answers=[null,null,null],selected=[null,null,null];
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');}
+function goQuestion(i){current=i;renderQuestion();showScreen('question');}
+function renderQuestion(){
+  const q=questions[current];document.getElementById('qnum').textContent=`QUESTION ${current+1} / 3`;document.getElementById('qtitle').textContent=q.title;document.getElementById('bar').style.width=`${(current+1)*25}%`;
+  document.getElementById('backBtn').textContent=current===0?'スタートへ戻る':'戻る';document.getElementById('nextBtn').textContent=current===2?'モヤモヤ入力へ':'次へ';
+  const box=document.getElementById('choices');box.innerHTML='';
+  q.choices.forEach((c,i)=>{const d=document.createElement('div');d.className='choice'+(selected[current]===i?' selected':'');d.onclick=()=>{answers[current]=c.score;selected[current]=i;renderQuestion();};d.innerHTML=`<div class="mark">${String.fromCharCode(65+i)}</div><div><strong>${c.label}</strong><small>${c.sub}</small></div>`;box.appendChild(d);});
+}
+function backQuestion(){if(current===0){showScreen('start')}else{goQuestion(current-1)}}
+function nextQuestion(){if(!answers[current]){alert('選択肢を1つ選んでください');return;} if(current<2){goQuestion(current+1)}else{showScreen('free');document.getElementById('concern').focus();}}
+function setConcern(v){document.getElementById('concern').value=v;updateCount();}
+document.getElementById('concern').addEventListener('input',updateCount);
+function updateCount(){document.getElementById('count').textContent=`${document.getElementById('concern').value.length} / 15`;}
+function sanitize(raw){let v=(raw||'').trim();if(!v)v='ひみつ';const ng=['死','殺','消えたい','バカ','アホ','無能','クビ','宗教','政治','性的','住所','電話','@','メールアドレス'];if(ng.some(w=>v.includes(w)))v='ひみつ';return v.slice(0,15);}
+function analyze(){const v=sanitize(document.getElementById('concern').value);document.getElementById('concern').value=v;updateCount();showScreen('loading');setTimeout(()=>showResult(v),850);}
+function winner(){const score={};Object.keys(characters).forEach(k=>score[k]=0);answers.forEach(a=>Object.entries(a||{}).forEach(([k,v])=>score[k]+=v));const priority=['meeting','mail','phoenix','storage','sticky','chair','wifi','disaster'];return Object.keys(score).sort((a,b)=>score[b]-score[a] || priority.indexOf(a)-priority.indexOf(b))[0];}
+function nextComment(key,total){
+  const storageKey='otfair_comment_'+key;
+  const previous=Number(localStorage.getItem(storageKey) || -1);
+  const next=(previous+1)%total;
+  localStorage.setItem(storageKey,String(next));
+  return next;
+}
+function showResult(concern){
+  const key=winner(),c=characters[key];
+  const m=document.getElementById('monsterVisual');
+  m.className='monster style-'+c.style;
+  m.style.setProperty('--c1',c.colors[0]);m.style.setProperty('--c2',c.colors[1]);
+  document.getElementById('monsterIcon').textContent='';
+  document.getElementById('charName').textContent=c.name;
+  document.getElementById('charTitle').textContent=c.title;
+  document.getElementById('charDesc').textContent=c.desc;
+  document.getElementById('concernView').textContent=`「${concern}」`;
+  const comment=c.comments[nextComment(key,c.comments.length)];
+  document.getElementById('aiComment').textContent=comment;
+  showScreen('result');
+}
+function resetApp(){current=0;answers=[null,null,null];selected=[null,null,null];document.getElementById('concern').value='';updateCount();showScreen('start');}
+updateCount();
+</script>
+</body>
+</html>
